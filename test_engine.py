@@ -7,7 +7,7 @@
 import json
 import time
 import redis
-from main import LiveEvent, REDIS_HOST, REDIS_PORT, EVENT_QUEUE, ACTION_QUEUE
+from engine import LiveEvent, REDIS_HOST, REDIS_PORT, EVENT_QUEUE, ACTION_QUEUE
 
 def send_test_event(redis_client, event_type: str, live_id: str = "479747212557", data: dict = None):
     """发送测试事件到Redis队列"""
