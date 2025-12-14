@@ -35,7 +35,7 @@ class RuleEngine:
     def __init__(self):
         self.like_count = 0
         self.like_reset_time = time.time()
-        self.action_targets = ['action-pz', 'action-mc']
+        self.action_targets = ['action-pz']
         
     def process_event(self, event: LiveEvent) -> List[GameAction]:
         """处理单个事件，返回生成的游戏动作列表"""
