@@ -16,6 +16,7 @@ REDIS_PORT = 6379
 EVENT_QUEUE = 'Event'
 ACTION_QUEUE = 'Action'
 
+
 # 消息类型定义
 class LiveEvent(BaseModel):
     event_type: str
@@ -23,33 +24,35 @@ class LiveEvent(BaseModel):
     timestamp: int
     data: Dict[str, Any] = {}
 
+
 class GameAction(BaseModel):
     action_type: str
     target: str  # 'action-pz' 或 'action-mc'
     timestamp: float
     data: Dict[str, Any] = {}
 
+
 class RuleEngine:
     """规则引擎，处理直播消息并转换为游戏动作"""
-    
+
     def __init__(self):
         self.like_count = 0
         self.like_reset_time = time.time()
         self.action_targets = ['action-pz']
-        
+
     def process_event(self, event: LiveEvent) -> List[GameAction]:
         """处理单个事件，返回生成的游戏动作列表"""
         actions = []
         current_time = time.time()
-        
+
         if event.event_type == 'like':
             self.like_count += event.data.get('count', 1)
-            
+
             # 如果超过30秒没有点赞，重置计数
             if current_time - self.like_reset_time > 30:
                 self.like_count = event.data.get('count', 1)
                 self.like_reset_time = current_time
-            
+
             # 连续点赞50下召唤僵尸
             if self.like_count >= 50:
                 target = random.choice(self.action_targets)
@@ -61,12 +64,24 @@ class RuleEngine:
                 ))
                 self.like_count = 0
                 self.like_reset_time = current_time
-                
+
+        elif event.event_type == 'member':
+            # 进入直播间送苹果
+            user_name = event.data.get('user_name', 'unknown')
+            target = random.choice(self.action_targets)
+            actions.append(GameAction(
+                action_type='give_apple',
+                target=target,
+                timestamp=current_time,
+                data={'from_user': user_name, 'gift_count': 1, 'reason': 'enter_room'}
+            ))
+            logger.info(f"{user_name} 进入直播间，送苹果")
+
         elif event.event_type == 'gift':
             gift_name = event.data.get('gift_name', '')
             user_name = event.data.get('user_name', 'unknown')
             gift_count = event.data.get('gift_count', 1)
-            
+
             # 根据礼物名称映射到不同动作
             if '小心心' in gift_name or '心' in gift_name:
                 # 小心心送苹果
@@ -77,7 +92,7 @@ class RuleEngine:
                     timestamp=current_time,
                     data={'from_user': user_name, 'gift_count': gift_count}
                 ))
-                
+
             elif '鲜花' in gift_name:
                 # 鲜花送消防斧
                 target = random.choice(self.action_targets)
@@ -87,7 +102,7 @@ class RuleEngine:
                     timestamp=current_time,
                     data={'from_user': user_name, 'gift_count': gift_count}
                 ))
-                
+
             elif '人气票' in gift_name:
                 # 人气票召唤僵尸
                 target = random.choice(self.action_targets)
@@ -98,7 +113,7 @@ class RuleEngine:
                         timestamp=current_time,
                         data={'triggered_by': f'{user_name} popularity_ticket'}
                     ))
-                    
+
             elif '棒棒糖' in gift_name:
                 # 棒棒糖枪声事件
                 target = random.choice(self.action_targets)
@@ -109,22 +124,23 @@ class RuleEngine:
                         timestamp=current_time,
                         data={'from_user': user_name}
                     ))
-        
+
         return actions
+
 
 class LiveEngine:
     """直播互动引擎主类"""
-    
+
     def __init__(self):
         self.redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
         self.rule_engine = RuleEngine()
         self.running = False
-        
+
     def start(self):
         """启动引擎"""
         logger.info("启动直播互动引擎...")
         self.running = True
-        
+
         try:
             while self.running:
                 try:
@@ -135,25 +151,25 @@ class LiveEngine:
                         event = LiveEvent(**json.loads(event_data))
                         user_name = event.data.get('user_name', 'unknown')
                         logger.info(f"处理事件: {event.event_type} from {user_name}")
-                        
+
                         # 通过规则引擎处理事件
                         actions = self.rule_engine.process_event(event)
-                        
+
                         # 将生成的动作推送到动作队列
                         for action in actions:
                             action_data = action.model_dump_json()
                             self.redis_client.rpush(ACTION_QUEUE, action_data)
                             logger.info(f"推送动作: {action.action_type} to {action.target}")
-                            
+
                 except redis.RedisError as e:
                     logger.error(f"Redis错误: {e}")
                     time.sleep(1)
-                    
+
         except KeyboardInterrupt:
             logger.info("收到停止信号，正在关闭引擎...")
         finally:
             self.stop()
-    
+
     def stop(self):
         """停止引擎"""
         self.running = False
