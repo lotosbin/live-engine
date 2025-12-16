@@ -6,6 +6,7 @@ from typing import Dict, Any, List
 
 import redis
 from pydantic import BaseModel
+from voice_announcer import speak_welcome, speak_danmu
 
 # 配置日志
 logger = logging.getLogger(__name__)
@@ -76,6 +77,24 @@ class RuleEngine:
                 data={'from_user': user_name, 'gift_count': 1, 'reason': 'enter_room'}
             ))
             logger.info(f"{user_name} 进入直播间，送苹果")
+            
+            # 播报欢迎消息
+            try:
+                speak_welcome(user_name)
+            except Exception as e:
+                logger.error(f"欢迎语音播报失败: {e}")
+
+        elif event.event_type == 'chat':
+            # 处理聊天弹幕
+            user_name = event.data.get('user_name', 'unknown')
+            content = event.data.get('content', '')
+            logger.info(f"收到弹幕: {user_name}: {content}")
+            
+            # 播报弹幕内容
+            try:
+                speak_danmu(user_name, content)
+            except Exception as e:
+                logger.error(f"弹幕语音播报失败: {e}")
 
         elif event.event_type == 'gift':
             gift_name = event.data.get('gift_name', '')
