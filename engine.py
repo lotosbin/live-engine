@@ -124,6 +124,18 @@ class RuleEngine:
                         timestamp=current_time,
                         data={'from_user': user_name}
                     ))
+            else:
+                # 其他任意礼物随机召唤1-5个僵尸，1个概率最大，5个概率最小
+                target = random.choice(self.action_targets)
+                for _ in range(gift_count):  # 每个礼物触发一次召唤
+                    # 使用加权随机：1个(40%), 2个(30%), 3个(20%), 4个(8%), 5个(2%)
+                    zombie_count = random.choices([1, 2, 3, 4, 5], weights=[40, 30, 20, 8, 2])[0]
+                    actions.append(GameAction(
+                        action_type='summon_zombie',
+                        target=target,
+                        timestamp=current_time,
+                        data={'triggered_by': f'{user_name} {gift_name}', 'zombie_count': zombie_count}
+                    ))
 
         return actions
 
