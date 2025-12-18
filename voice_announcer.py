@@ -124,3 +124,7 @@ def speak_danmu(user_name: str, content: str) -> bool:
     
     danmu_text = f"{user_name}说：{content}"
     return voice_announcer.speak(danmu_text, priority=False)
+
+def speak_notification(message: str, priority: bool = True) -> bool:
+    """播报通知消息"""
+    return voice_announcer.speak(message, priority=priority)

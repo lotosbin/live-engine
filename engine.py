@@ -7,7 +7,7 @@ from typing import Dict, Any, List
 
 import redis
 from pydantic import BaseModel
-from voice_announcer import speak_welcome, speak_danmu
+from voice_announcer import speak_welcome, speak_danmu, speak_notification
 
 # 配置日志
 logger = logging.getLogger(__name__)
@@ -200,15 +200,23 @@ class ScheduledZombieSpawner:
                 zombie_count = random.choices([1, 2, 3, 4, 5], weights=[40, 30, 20, 8, 2])[0]
 
                 # 发送5秒前的通知
+                notification_message = f'⚠️ 警告：{zombie_count}个僵尸即将在5秒后到达！'
                 notification_action = GameAction(
                     action_type='servermsg',
                     target='action-pz',
                     timestamp=time.time(),
-                    data={'message': f'⚠️ 警告：{zombie_count}个僵尸即将在5秒后到达！'}
+                    data={'message': notification_message}
                 )
                 notification_data = notification_action.model_dump_json()
                 self.redis_client.rpush(ACTION_QUEUE, notification_data)
                 logger.info(f"发送定时僵尸召唤预警：{zombie_count}个僵尸")
+                
+                # 语音播报预警
+                try:
+                    voice_message = f"警告，{zombie_count}个僵尸即将在5秒后到达"
+                    speak_notification(voice_message)
+                except Exception as e:
+                    logger.error(f"语音播报预警失败: {e}")
 
                 # 等待5秒
                 time.sleep(5)
