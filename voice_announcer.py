@@ -112,7 +112,8 @@ voice_announcer = VoiceAnnouncer()
 
 def speak_welcome(user_name: str) -> bool:
     """播报欢迎消息"""
-    welcome_text = f"欢迎{user_name}进入直播间"
+    # welcome_text = f"欢迎{user_name}进入直播间"
+    welcome_text = f"欢迎进入直播间,不要连续点赞50下"
     return voice_announcer.speak(welcome_text)
 
 def speak_danmu(user_name: str, content: str) -> bool:
