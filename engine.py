@@ -7,7 +7,7 @@ from typing import Dict, Any, List
 
 import redis
 from pydantic import BaseModel
-from voice_announcer import speak_welcome, speak_danmu, speak_notification
+from voice_announcer import speak_welcome, speak_danmu, speak_notification, speak_random_room_script
 
 # 配置日志
 logger = logging.getLogger(__name__)
@@ -243,6 +243,53 @@ class ScheduledZombieSpawner:
                 time.sleep(10)  # 出错后等待10秒再重试
 
 
+class ScheduledRoomScriptAnnouncer:
+    """定时直播间话术播报器"""
+
+    def __init__(self):
+        self.running = False
+        self.thread = None
+
+    def start(self):
+        """启动定时任务"""
+        if not self.running:
+            self.running = True
+            self.thread = threading.Thread(target=self._announce_loop, daemon=True)
+            self.thread.start()
+            logger.info("定时直播间话术播报器已启动")
+
+    def stop(self):
+        """停止定时任务"""
+        self.running = False
+        if self.thread:
+            self.thread.join()
+        logger.info("定时直播间话术播报器已停止")
+
+    def _announce_loop(self):
+        """定时循环播报直播间话术"""
+        while self.running:
+            try:
+                # 等待5分钟 (300秒)
+                for _ in range(300):
+                    if not self.running:
+                        break
+                    time.sleep(1)
+
+                if not self.running:
+                    break
+
+                # 播报随机直播间话术
+                try:
+                    speak_random_room_script()
+                    logger.info("定时播报了直播间话术")
+                except Exception as e:
+                    logger.error(f"定时播报直播间话术失败: {e}")
+
+            except Exception as e:
+                logger.error(f"定时直播间话术播报器出错: {e}")
+                time.sleep(10)  # 出错后等待10秒再重试
+
+
 class LiveEngine:
     """直播互动引擎主类"""
 
@@ -251,6 +298,7 @@ class LiveEngine:
         self.rule_engine = RuleEngine()
         self.running = False
         self.zombie_spawner = ScheduledZombieSpawner(self.redis_client)
+        self.script_announcer = ScheduledRoomScriptAnnouncer()
 
     def start(self):
         """启动引擎"""
@@ -259,6 +307,9 @@ class LiveEngine:
 
         # 启动定时僵尸生成器
         self.zombie_spawner.start()
+        
+        # 启动定时直播间话术播报器
+        self.script_announcer.start()
 
         try:
             while self.running:
@@ -295,6 +346,9 @@ class LiveEngine:
 
         # 停止定时僵尸生成器
         self.zombie_spawner.stop()
+        
+        # 停止定时直播间话术播报器
+        self.script_announcer.stop()
 
         self.redis_client.close()
         logger.info("直播互动引擎已停止")
