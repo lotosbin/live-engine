@@ -55,8 +55,8 @@ class RuleEngine:
                 self.like_count = event.data.get('count', 1)
                 self.like_reset_time = current_time
 
-            # 连续点赞50下召唤僵尸
-            if self.like_count >= 50:
+            # 连续点赞20下召唤僵尸
+            if self.like_count >= 20:
                 target = random.choice(self.action_targets)
                 actions.append(GameAction(
                     action_type='summon_zombie',

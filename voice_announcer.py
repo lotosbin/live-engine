@@ -115,7 +115,7 @@ def speak_welcome(user_name: str) -> bool:
     """播报欢迎消息"""
     welcome_messages = [
         f"欢迎{user_name}进入直播间",
-        f"欢迎进入直播间,不要连续点赞50下",
+        f"欢迎进入直播间,不要连续点赞20下",
         f"欢迎{user_name}来到直播间，感谢支持",
         f"{user_name}来了，欢迎欢迎",
         f"欢迎新朋友{user_name}加入直播间",
